@@ -1,0 +1,6 @@
+{
+  "name": "SWEET BANGLA – Cashier & Order Management System",
+  "description": "Boutique POS, live kitchen preparation board, Sweet Luck Challenge, and real-time sales reporting for Sweet Bangla at Raunaq-e-Virasat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

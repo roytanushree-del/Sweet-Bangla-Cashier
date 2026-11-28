@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized stall operator, preparation staff, or administrator with role-based access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "operatorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["pending", "cashier", "prep", "admin"]
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": ["cashier", "prep", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "operatorLabel", "role", "requestedRole", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Boutique sweet, chocolate, or savoury item available at the Sweet Bangla stall.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Chocolates", "Bengali Sweets", "Savouries"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "visualVariant": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "stallId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "category", "price", "imageUrl", "visualVariant", "inStock", "sortOrder", "stallId", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with payment verification, optional bill discount (5%/10%/15%), optional Seven Game option, and live preparation status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^SB-[A-Z]?[0-9]{4,8}$"
+        },
+        "sequenceNumber": {
+          "type": "number"
+        },
+        "stallId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of order line items (1 to 50 items)."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "sevenGamePlayed": {
+          "type": "boolean"
+        },
+        "sevenGamePrediction": {
+          "type": "string",
+          "enum": ["none", "below7", "exact7", "above7"]
+        },
+        "sevenGameRoll1": {
+          "type": "number"
+        },
+        "sevenGameRoll2": {
+          "type": "number"
+        },
+        "sevenGameWon": {
+          "type": "boolean"
+        },
+        "sevenGameEntryFee": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "totalBill": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "paytm"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid"]
+        },
+        "amountCollected": {
+          "type": "number"
+        },
+        "paytmVerified": {
+          "type": "boolean"
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["active", "accepted", "completed", "cancelled"]
+        },
+        "specialInstructions": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "cashierUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashierName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cancelReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "sequenceNumber",
+        "stallId",
+        "items",
+        "subtotal",
+        "sevenGamePlayed",
+        "sevenGamePrediction",
+        "sevenGameRoll1",
+        "sevenGameRoll2",
+        "sevenGameWon",
+        "sevenGameEntryFee",
+        "discountAmount",
+        "totalBill",
+        "paymentMethod",
+        "paymentStatus",
+        "amountCollected",
+        "paytmVerified",
+        "orderStatus",
+        "specialInstructions",
+        "cashierUid",
+        "cashierName",
+        "updatedByUid",
+        "cancelReason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderCounter": {
+      "title": "OrderCounter",
+      "description": "Atomic sequential counter generating unique SB-1001+ order IDs.",
+      "type": "object",
+      "properties": {
+        "lastOrderNumber": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lastOrderNumber", "updatedAt"]
+    },
+    "BrandingSettings": {
+      "title": "BrandingSettings",
+      "description": "Stall branding, Raunaq-e-Virasat event logo, and payment configuration.",
+      "type": "object",
+      "properties": {
+        "eventName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "paytmNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "paytmUpiId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "paytmQrDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventName", "brandName", "subtitle", "paytmNumber", "paytmUpiId", "paytmQrDataUrl", "logoDataUrl", "updatedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Authenticated staff profiles and role assignments (PII protected: owner or admin only)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalog of Chocolates, Bengali Sweets, and Savouries managed by administrators."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Real-time POS orders synchronized across Cashier and Preparation devices. Orders are never deleted."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/OrderCounter" },
+      "description": "Atomic sequential order ID generator."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BrandingSettings" },
+      "description": "Global stall branding settings including uploaded Raunaq-e-Virasat logo."
+    }
+  }
+}

@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Primitives & Role Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'roy.tanushree@gmail.com';
+    }
+
+    function hasStaffDoc() {
+      return isVerified() && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    function staffRole() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (hasStaffDoc() && staffRole() == 'admin');
+    }
+
+    function isApprovedStaff() {
+      return isBootstrappedAdmin() || (hasStaffDoc() && staffRole() in ['cashier', 'prep', 'admin']);
+    }
+
+    function isCashierOrAdmin() {
+      return isBootstrappedAdmin() || (hasStaffDoc() && staffRole() in ['cashier', 'admin']);
+    }
+
+    function isPrepOrAdmin() {
+      return isBootstrappedAdmin() || (hasStaffDoc() && staffRole() in ['prep', 'cashier', 'admin']);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidStaff(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'operatorLabel', 'role', 'requestedRole', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'operatorLabel', 'role', 'requestedRole', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.operatorLabel is string && data.operatorLabel.size() >= 1 && data.operatorLabel.size() <= 60
+      && data.role in ['pending', 'cashier', 'prep', 'admin']
+      && data.requestedRole in ['cashier', 'prep', 'admin']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'name', 'category', 'price', 'imageUrl', 'visualVariant', 'inStock', 'sortOrder', 'stallId', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'category', 'price', 'imageUrl', 'visualVariant', 'inStock', 'sortOrder', 'stallId', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.category in ['Chocolates', 'Bengali Sweets', 'Savouries']
+      && data.price is number && data.price >= 0 && data.price <= 100000
+      && data.imageUrl is string && data.imageUrl.size() <= 500
+      && data.visualVariant is string && data.visualVariant.size() <= 40
+      && data.inStock is bool
+      && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+      && data.stallId == 'sweet_bangla'
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+      && item.keys().hasAll(['productId', 'name', 'category', 'unitPrice', 'quantity', 'lineTotal'])
+      && item.keys().hasOnly(['productId', 'name', 'category', 'unitPrice', 'quantity', 'lineTotal'])
+      && isValidId(item.productId)
+      && item.name is string && item.name.size() >= 1 && item.name.size() <= 100
+      && item.category in ['Chocolates', 'Bengali Sweets', 'Savouries']
+      && item.unitPrice is number && item.unitPrice >= 0 && item.unitPrice <= 100000
+      && item.quantity is number && item.quantity >= 1 && item.quantity <= 500
+      && item.lineTotal is number && item.lineTotal >= 0 && item.lineTotal <= 1000000;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'sequenceNumber', 'stallId', 'items', 'subtotal',
+        'dicePlayed', 'dicePrediction', 'diceRoll1', 'diceRoll2', 'diceWon',
+        'diceEntryFee', 'discountAmount', 'totalBill', 'paymentMethod',
+        'paymentStatus', 'amountCollected', 'paytmVerified', 'orderStatus',
+        'specialInstructions', 'cashierUid', 'cashierName', 'updatedByUid',
+        'cancelReason', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderNumber', 'sequenceNumber', 'stallId', 'items', 'subtotal',
+        'dicePlayed', 'dicePrediction', 'diceRoll1', 'diceRoll2', 'diceWon',
+        'diceEntryFee', 'discountAmount', 'totalBill', 'paymentMethod',
+        'paymentStatus', 'amountCollected', 'paytmVerified', 'orderStatus',
+        'specialInstructions', 'cashierUid', 'cashierName', 'updatedByUid',
+        'cancelReason', 'createdAt', 'updatedAt'
+      ])
+      && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 16 && data.orderNumber.matches('^SB-[0-9]{4,8}$')
+      && data.sequenceNumber is number && data.sequenceNumber >= 1001
+      && data.stallId == 'sweet_bangla'
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+      && isValidOrderItem(data.items[0])
+      && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000
+      && data.dicePlayed is bool
+      && data.dicePrediction in ['none', 'below7', 'exact7', 'above7']
+      && data.diceRoll1 is number && data.diceRoll1 >= 0 && data.diceRoll1 <= 6
+      && data.diceRoll2 is number && data.diceRoll2 >= 0 && data.diceRoll2 <= 6
+      && data.diceWon is bool
+      && (data.diceEntryFee == 0 || data.diceEntryFee == 10)
+      && data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 10
+      && data.totalBill is number && data.totalBill >= 0 && data.totalBill <= 1000000
+      && data.paymentMethod in ['cash', 'paytm']
+      && data.paymentStatus == 'paid'
+      && data.amountCollected is number && data.amountCollected >= 0 && data.amountCollected <= 1000000
+      && data.paytmVerified is bool
+      && (data.paymentMethod == 'cash' || data.paytmVerified == true)
+      && data.orderStatus in ['active', 'accepted', 'completed', 'cancelled']
+      && data.specialInstructions is string && data.specialInstructions.size() <= 300
+      && isValidId(data.cashierUid)
+      && data.cashierName is string && data.cashierName.size() >= 1 && data.cashierName.size() <= 80
+      && isValidId(data.updatedByUid)
+      && data.cancelReason is string && data.cancelReason.size() <= 200
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['lastOrderNumber', 'updatedAt'])
+      && data.keys().hasOnly(['lastOrderNumber', 'updatedAt'])
+      && data.lastOrderNumber is number
+      && data.lastOrderNumber >= 1000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+        'eventName', 'brandName', 'subtitle', 'paytmNumber', 'logoDataUrl', 'updatedByUid', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'eventName', 'brandName', 'subtitle', 'paytmNumber', 'logoDataUrl', 'updatedByUid', 'updatedAt'
+      ])
+      && data.eventName is string && data.eventName.size() >= 1 && data.eventName.size() <= 80
+      && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+      && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 120
+      && data.paytmNumber is string && data.paytmNumber.size() >= 10 && data.paytmNumber.size() <= 20
+      && data.logoDataUrl is string && data.logoDataUrl.size() <= 200000
+      && isValidId(data.updatedByUid)
+      && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Staff profiles (PII protected: owner get only, admin list/manage)
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && isVerified() && (request.auth.uid == staffId || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(staffId)
+        && isVerified()
+        && request.auth.uid == staffId
+        && isValidStaff(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'admin')
+          || incoming().role == 'pending'
+        );
+      allow update: if isValidId(staffId)
+        && isVerified()
+        && isValidStaff(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'operatorLabel', 'updatedAt']))
+          || (
+            request.auth.uid == staffId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'operatorLabel', 'requestedRole', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Products catalog
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isApprovedStaff();
+      allow list: if isVerified() && resource.data.stallId == 'sweet_bangla';
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'price', 'imageUrl', 'visualVariant', 'inStock', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Orders (Never deleted; real-time sync across Cashier and Prep)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isApprovedStaff();
+      allow list: if isVerified() && resource.data.stallId == 'sweet_bangla';
+      allow create: if isValidId(orderId)
+        && isCashierOrAdmin()
+        && isValidOrder(incoming())
+        && incoming().cashierUid == request.auth.uid
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().orderStatus == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isPrepOrAdmin()
+        && isValidOrder(incoming())
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().sequenceNumber == existing().sequenceNumber
+        && incoming().stallId == existing().stallId
+        && incoming().cashierUid == existing().cashierUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().orderStatus in ['active', 'accepted']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'cancelReason', 'updatedByUid', 'updatedAt'])
+            && (
+              (existing().orderStatus == 'active' && incoming().orderStatus == 'accepted')
+              || (existing().orderStatus in ['active', 'accepted'] && incoming().orderStatus == 'completed')
+              || (existing().orderStatus in ['active', 'accepted'] && incoming().orderStatus == 'cancelled')
+            )
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Atomic order number counter
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId) && isCashierOrAdmin();
+      allow list: if false;
+      allow create: if isValidId(counterId)
+        && counterId == 'orders'
+        && isCashierOrAdmin()
+        && isValidCounter(incoming())
+        && incoming().lastOrderNumber == 1001
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(counterId)
+        && counterId == 'orders'
+        && isCashierOrAdmin()
+        && isValidCounter(incoming())
+        && incoming().lastOrderNumber == existing().lastOrderNumber + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastOrderNumber', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Branding settings (Raunaq-e-Virasat logo & stall info)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isVerified();
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'branding'
+        && isAdmin()
+        && isValidSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && settingId == 'branding'
+        && isAdmin()
+        && isValidSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'eventName', 'brandName', 'subtitle', 'paytmNumber', 'logoDataUrl', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
